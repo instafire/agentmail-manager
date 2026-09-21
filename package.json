@@ -1,0 +1,23 @@
+{
+  "name": "agentmail-manager-workspace",
+  "version": "1.0.0",
+  "description": "Unified AgentMail Accounts Manager & Control Hub",
+  "private": true,
+  "scripts": {
+    "install:all": "npm install && cd backend && npm install && cd ../frontend && npm install",
+    "dev": "node start-dev.js",
+    "start:backend": "cd backend && npm run dev",
+    "start:frontend": "cd frontend && npm run dev",
+    "build": "cd frontend && npm run build",
+    "test": "npm --prefix backend test",
+    "lint": "npm --prefix frontend run lint"
+  },
+  "keywords": [
+    "agentmail",
+    "ai-agents",
+    "email-hub",
+    "unified-inbox"
+  ],
+  "author": "",
+  "license": "MIT"
+}
