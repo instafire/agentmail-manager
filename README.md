@@ -92,6 +92,13 @@ npm run dev
 # Server runs on http://localhost:3001
 ```
 
+> The backend binds to `127.0.0.1` by default: it holds every account's
+> AgentMail API key and can read, send and delete mail. API responses and
+> WebSocket broadcasts only ever carry a masked key (`apiKeyMasked`).
+> To expose it on your network anyway, start it with `HOST=0.0.0.0` —
+> anyone who can reach the port can then use the dashboard, so only do
+> this on a trusted network.
+
 **Frontend Client:**
 ```bash
 cd frontend

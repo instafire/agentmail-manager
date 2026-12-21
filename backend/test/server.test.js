@@ -130,3 +130,82 @@ describe('Express API Server Endpoints', () => {
     assert.ok(messagesData.messages.length > 0);
   });
 });
+
+describe('API key masking at the API boundary', () => {
+  let baseUrl;
+  let wsUrl;
+  // Demo-prefixed key: POST /api/accounts accepts it without calling AgentMail.
+  const fullKey = 'am_live_demo_testkey1234567890abcd';
+  let createdId;
+
+  before(async () => {
+    await new Promise((resolve) => {
+      server.listen(0, '127.0.0.1', () => {
+        const port = server.address().port;
+        baseUrl = `http://127.0.0.1:${port}`;
+        wsUrl = `ws://127.0.0.1:${port}/ws`;
+        resolve();
+      });
+    });
+  });
+
+  after(async () => {
+    if (createdId) {
+      await fetch(`${baseUrl}/api/accounts/${createdId}`, { method: 'DELETE' });
+    }
+    await new Promise(resolve => server.close(resolve));
+  });
+
+  it('never returns or broadcasts a full stored key', async () => {
+    const { WebSocket } = await import('ws');
+    const wsMessages = [];
+    const ws = new WebSocket(wsUrl);
+    await new Promise((resolve, reject) => {
+      ws.once('open', resolve);
+      ws.once('error', reject);
+    });
+    ws.on('message', (data) => wsMessages.push(String(data)));
+
+    // Create the account (response must be masked)
+    const resCreate = await fetch(`${baseUrl}/api/accounts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Masking Test', apiKey: fullKey })
+    });
+    assert.equal(resCreate.status, 201);
+    const created = await resCreate.json();
+    createdId = created.id;
+    assert.equal(created.apiKey, undefined);
+    assert.ok(created.apiKeyMasked.endsWith('abcd'));
+    assert.ok(!JSON.stringify(created).includes(fullKey));
+
+    // List accounts (no stored key anywhere in the payload)
+    const resList = await fetch(`${baseUrl}/api/accounts`);
+    assert.equal(resList.status, 200);
+    const listBody = await resList.text();
+    assert.ok(!listBody.includes(fullKey));
+
+    // Update the account (response must be masked)
+    const resPatch = await fetch(`${baseUrl}/api/accounts/${createdId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Masking Test Renamed' })
+    });
+    assert.equal(resPatch.status, 200);
+    const patched = await resPatch.json();
+    assert.equal(patched.apiKey, undefined);
+    assert.ok(!JSON.stringify(patched).includes(fullKey));
+
+    // WebSocket broadcasts (account_added / account_updated) must be masked
+    await new Promise(resolve => setTimeout(resolve, 100));
+    ws.close();
+    assert.ok(wsMessages.length > 0);
+    for (const msg of wsMessages) {
+      assert.ok(!msg.includes(fullKey), `broadcast leaked the full key: ${msg}`);
+    }
+    const added = wsMessages.map(m => JSON.parse(m)).find(m => m.type === 'account_added');
+    assert.ok(added);
+    assert.equal(added.account.apiKey, undefined);
+    assert.ok(added.account.apiKeyMasked.endsWith('abcd'));
+  });
+});

@@ -184,6 +184,21 @@ app.get('/api/health', (req, res) => {
 // 1. ACCOUNTS & SETTINGS ENDPOINTS
 // ==========================================
 
+// Stored API keys are secrets. They stay in server-side storage and are
+// only ever used to build an AgentMailClient — responses and WebSocket
+// broadcasts carry a masked form (first 8 + last 4) and never the raw key.
+export function maskApiKey(apiKey) {
+  if (!apiKey || typeof apiKey !== 'string') return null;
+  if (apiKey.length <= 12) return '••••••••';
+  return `${apiKey.substring(0, 8)}••••••••••••••••${apiKey.slice(-4)}`;
+}
+
+export function publicAccount(account) {
+  if (!account) return account;
+  const { apiKey, ...rest } = account;
+  return { ...rest, apiKeyMasked: maskApiKey(apiKey) };
+}
+
 // Get all accounts (combines demo accounts if demoMode is enabled)
 app.get('/api/accounts', (req, res) => {
   try {
@@ -192,14 +207,14 @@ app.get('/api/accounts', (req, res) => {
 
     if (settings.demoMode) {
       return res.json({
-        accounts: [...demoAccounts, ...realAccounts],
+        accounts: [...demoAccounts, ...realAccounts].map(publicAccount),
         settings,
         isDemoMode: true
       });
     }
 
     res.json({
-      accounts: realAccounts,
+      accounts: realAccounts.map(publicAccount),
       settings,
       isDemoMode: false
     });
@@ -272,8 +287,8 @@ app.post('/api/accounts', async (req, res) => {
     };
 
     storage.addAccount(newAccount);
-    broadcast({ type: 'account_added', account: newAccount });
-    res.status(201).json(newAccount);
+    broadcast({ type: 'account_added', account: publicAccount(newAccount) });
+    res.status(201).json(publicAccount(newAccount));
   } catch (err) {
     res.status(err.status || 400).json({
       message: err.message || 'Could not validate account with AgentMail',
@@ -295,8 +310,8 @@ app.patch('/api/accounts/:id', (req, res) => {
   if (!updated) {
     return res.status(404).json({ message: 'Account not found' });
   }
-  broadcast({ type: 'account_updated', account: updated });
-  res.json(updated);
+  broadcast({ type: 'account_updated', account: publicAccount(updated) });
+  res.json(publicAccount(updated));
 });
 
 // Delete an account
@@ -1287,10 +1302,14 @@ app.use((err, req, res, _next) => {
 });
 
 const PORT = process.env.PORT || 3001;
+// Loopback by default: this server holds every account's API key and can
+// read/send/delete mail, so it must not be reachable from the network
+// unless the operator explicitly opts in with HOST=0.0.0.0.
+const HOST = process.env.HOST || '127.0.0.1';
 
 // Only bind server if not running in test mode
 if (process.env.NODE_ENV !== 'test') {
-  server.listen(PORT, () => {
-    console.log(`AgentMail Manager API & WebSocket running on http://localhost:${PORT}`);
+  server.listen(PORT, HOST, () => {
+    console.log(`AgentMail Manager API & WebSocket running on http://${HOST}:${PORT}`);
   });
 }
