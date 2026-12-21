@@ -11,6 +11,13 @@
     @apply bg-[#090a0f] text-slate-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
   }
+
+  /* Visible keyboard focus everywhere (elements that manage their own
+     focus styling via utilities still override this). */
+  :focus-visible {
+    outline: 2px solid rgba(52, 211, 153, 0.55);
+    outline-offset: 1px;
+  }
 }
 
 /* Sleek custom scrollbars */

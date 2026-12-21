@@ -7,7 +7,8 @@ import {
   VolumeX,
   Plus,
   Trash2,
-  Command
+  Command,
+  Menu
 } from 'lucide-react';
 
 interface HeaderProps {
@@ -25,6 +26,7 @@ interface HeaderProps {
   isTrashFolder?: boolean;
   onEmptyTrash?: () => void;
   onOpenCommandPalette?: () => void;
+  onOpenSidebar?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -41,12 +43,22 @@ export const Header: React.FC<HeaderProps> = ({
   isDemoMode,
   isTrashFolder,
   onEmptyTrash,
-  onOpenCommandPalette
+  onOpenCommandPalette,
+  onOpenSidebar
 }) => {
   return (
     <header className="h-14 border-b border-white/5 bg-[#090a0f]/80 backdrop-blur-md px-4 flex items-center justify-between gap-4 select-none z-10 shrink-0">
       {/* Title / Context */}
       <div className="flex items-center gap-3 shrink-0">
+        {onOpenSidebar && (
+          <button
+            onClick={onOpenSidebar}
+            className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.05] transition-colors"
+            title="Open menu"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+        )}
         <div>
           <h2 className="text-sm font-semibold text-white tracking-tight capitalize flex items-center gap-2">
             {title}
@@ -56,7 +68,7 @@ export const Header: React.FC<HeaderProps> = ({
               </span>
             )}
           </h2>
-          {subtitle && <p className="text-[11px] text-slate-400 truncate max-w-xs">{subtitle}</p>}
+          {subtitle && <p className="hidden md:block text-[11px] text-slate-400 truncate max-w-xs">{subtitle}</p>}
         </div>
       </div>
 

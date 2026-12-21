@@ -75,6 +75,18 @@ export function App() {
   const [isAccountManagerOpen, setIsAccountManagerOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  // Small-screen layout: the sidebar becomes a drawer and the message
+  // panes show one at a time (list -> detail with a back button).
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [mobilePane, setMobilePane] = useState<'list' | 'detail'>('list');
+
+  // Navigating (view, folder, account, inbox) returns small screens to the
+  // list pane and closes the drawer.
+  const handleNavigate = <T,>(apply: (value: T) => void) => (value: T) => {
+    apply(value);
+    setMobilePane('list');
+    setIsSidebarOpen(false);
+  };
   const [isSimulateModalOpen, setIsSimulateModalOpen] = useState(false);
 
   const wsRef = useRef<WebSocket | null>(null);
@@ -177,6 +189,7 @@ export function App() {
   // Message selection handler
   const handleSelectMessage = useCallback((id: string) => {
     setSelectedMessageId(id);
+    setMobilePane('detail');
     setReadIds((prev) => {
       if (!prev.includes(id)) {
         api.markRead(id, true).catch(() => {});
@@ -627,25 +640,37 @@ export function App() {
         }}
       />
 
+      {/* Mobile drawer backdrop */}
+      {isSidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-[2px] z-30 lg:hidden"
+          onClick={() => setIsSidebarOpen(false)}
+        />
+      )}
+
       {/* Primary Sidebar */}
       <Sidebar
+        mobileOpen={isSidebarOpen}
+        onCloseMobile={() => setIsSidebarOpen(false)}
         currentView={currentView}
-        setCurrentView={setCurrentView}
+        setCurrentView={handleNavigate(setCurrentView)}
         currentFolder={currentFolder}
-        setCurrentFolder={setCurrentFolder}
+        setCurrentFolder={handleNavigate(setCurrentFolder)}
         accounts={accounts}
         activeAccountId={activeAccountId}
         setActiveAccountId={(id) => {
           setActiveAccountId(id);
           setSelectedInboxId(null);
+          setMobilePane('list');
+          setIsSidebarOpen(false);
         }}
         inboxes={inboxes}
         selectedInboxId={selectedInboxId}
-        setSelectedInboxId={setSelectedInboxId}
-        onOpenCompose={() => setIsComposeOpen(true)}
-        onOpenCreateInbox={() => setIsCreateInboxOpen(true)}
-        onOpenAccountManager={() => setIsAccountManagerOpen(true)}
-        onOpenSettings={() => setIsSettingsOpen(true)}
+        setSelectedInboxId={handleNavigate(setSelectedInboxId)}
+        onOpenCompose={() => { setIsSidebarOpen(false); setIsComposeOpen(true); }}
+        onOpenCreateInbox={() => { setIsSidebarOpen(false); setIsCreateInboxOpen(true); }}
+        onOpenAccountManager={() => { setIsSidebarOpen(false); setIsAccountManagerOpen(true); }}
+        onOpenSettings={() => { setIsSidebarOpen(false); setIsSettingsOpen(true); }}
         isWsConnected={isWsConnected}
         isDemoMode={isDemoMode}
         onToggleDemoMode={handleToggleDemoMode}
@@ -656,6 +681,7 @@ export function App() {
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Header Bar */}
         <Header
+          onOpenSidebar={() => setIsSidebarOpen(true)}
           title={
             currentView === 'messages'
               ? currentFolder
@@ -693,6 +719,7 @@ export function App() {
           {currentView === 'messages' && (
             <>
               <MessageList
+                mobileHidden={mobilePane === 'detail'}
                 messages={messages}
                 selectedMessageId={selectedMessageId}
                 onSelectMessage={handleSelectMessage}
@@ -713,6 +740,8 @@ export function App() {
                 onEmptyTrash={handleEmptyTrash}
               />
               <MessageDetail
+                mobileHidden={mobilePane === 'list'}
+                onBack={() => setMobilePane('list')}
                 message={fullMessage || selectedMessage}
                 thread={selectedThread}
                 onReply={handleReplyEmail}

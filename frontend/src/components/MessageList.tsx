@@ -35,6 +35,7 @@ interface MessageListProps {
   onBatchDelete: (permanent: boolean) => Promise<void>;
   onBatchMarkRead: (isRead: boolean) => void;
   onEmptyTrash: () => Promise<void>;
+  mobileHidden?: boolean;
 }
 
 export const MessageList: React.FC<MessageListProps> = ({
@@ -55,7 +56,8 @@ export const MessageList: React.FC<MessageListProps> = ({
   onClearSelection,
   onBatchDelete,
   onBatchMarkRead,
-  onEmptyTrash
+  onEmptyTrash,
+  mobileHidden
 }) => {
   const [filter, setFilter] = useState<'all' | 'unread' | 'starred' | 'attachments'>('all');
   const [isDeleting, setIsDeleting] = useState(false);
@@ -110,7 +112,11 @@ export const MessageList: React.FC<MessageListProps> = ({
   };
 
   return (
-    <div className="w-80 sm:w-96 border-r border-white/5 bg-[#0b0d13] flex flex-col h-[calc(100vh-3.5rem)] select-none shrink-0 relative">
+    <div
+      className={`w-full lg:w-80 xl:w-96 border-r border-white/5 bg-[#0b0d13] flex-col h-[calc(100vh-3.5rem)] select-none shrink-0 relative ${
+        mobileHidden ? 'hidden lg:flex' : 'flex'
+      }`}
+    >
       {/* Top Header Bar: Selection, Filters & Empty Trash */}
       <div className="px-3 py-2 border-b border-white/5 bg-[#0e1017]">
         {/* Mass Selection Active Bar */}
