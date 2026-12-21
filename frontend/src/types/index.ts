@@ -1,7 +1,7 @@
 export interface Account {
   id: string;
   name: string;
-  apiKey: string;
+  apiKeyMasked: string | null;
   organizationId?: string;
   scopeType?: 'organization' | 'pod' | 'inbox';
   scopeId?: string;

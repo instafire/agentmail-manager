@@ -5,8 +5,6 @@ import {
   Trash2,
   CheckCircle2,
   AlertCircle,
-  Eye,
-  EyeOff,
   Sparkles,
   ArrowRight
 } from 'lucide-react';
@@ -45,8 +43,6 @@ export const AccountManagerModal: React.FC<AccountManagerModalProps> = ({
   const [role, setRole] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
   const [verifyStatus, setVerifyStatus] = useState<{ valid?: boolean; error?: string; scope?: string } | null>(null);
-  const [showKeyMap, setShowKeyMap] = useState<Record<string, boolean>>({});
-
   // Sign up agent state
   const [signupEmail, setSignupEmail] = useState('');
   const [signupUsername, setSignupUsername] = useState('');
@@ -240,8 +236,7 @@ export const AccountManagerModal: React.FC<AccountManagerModalProps> = ({
               <div className="space-y-2.5">
                 {accounts.map((acc) => {
                   const isActive = activeAccountId === acc.id;
-                  const showKey = showKeyMap[acc.id];
-                  const maskedKey = acc.apiKey.substring(0, 8) + '••••••••••••••••' + acc.apiKey.slice(-4);
+                  const maskedKey = acc.apiKeyMasked ?? '••••••••';
 
                   return (
                     <div
@@ -282,17 +277,7 @@ export const AccountManagerModal: React.FC<AccountManagerModalProps> = ({
                             </span>
                           </div>
                           <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-400 font-mono">
-                            <span>{showKey ? acc.apiKey : maskedKey}</span>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setShowKeyMap({ ...showKeyMap, [acc.id]: !showKey });
-                              }}
-                              className="text-slate-400 hover:text-slate-200"
-                            >
-                              {showKey ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-                            </button>
+                            <span>{maskedKey}</span>
                           </div>
                           <div className="text-[10px] text-slate-400 mt-0.5 truncate">{acc.role}</div>
                         </div>
