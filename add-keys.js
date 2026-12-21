@@ -57,7 +57,8 @@ async function run() {
 
   for (let i = 0; i < rawKeys.length; i++) {
     const key = rawKeys[i];
-    console.log(`[${i + 1}/${rawKeys.length}] Checking key ${key.substring(0, 12)}...`);
+    // Never print any part of a key — refer to keys by position only.
+    console.log(`[${i + 1}/${rawKeys.length}] Checking key ${i + 1} of ${rawKeys.length}...`);
     try {
       // 1. Check identity
       const meRes = await fetch('https://api.agentmail.to/v0/auth/me', {
@@ -105,7 +106,7 @@ async function run() {
       accounts.push(acc);
       console.log(`  -> Added: ${acc.name} (${acc.status})`);
     } catch (err) {
-      console.error(`  -> Failed key ${key.substring(0, 12)}:`, err.message);
+      console.error(`  -> Failed key ${i + 1} of ${rawKeys.length}:`, err.message);
       accounts.push({
         id: uuidv4(),
         name: `Agent Account ${i + 1}`,
@@ -133,11 +134,18 @@ async function run() {
     // ignore
   }
 
-  store.accounts = accounts;
+  // Merge into the existing store instead of replacing it: accounts added
+  // through the UI must survive a re-import, and keys that are already
+  // imported are skipped instead of duplicated.
+  const existing = Array.isArray(store.accounts) ? store.accounts : [];
+  const existingKeys = new Set(existing.map((a) => a.apiKey));
+  const fresh = accounts.filter((a) => !existingKeys.has(a.apiKey));
+  const skipped = accounts.length - fresh.length;
+  store.accounts = [...existing, ...fresh];
   store.settings = {
     ...store.settings,
     demoMode: false,
-    activeAccountId: 'all' // Start in Unified mode so all 21 accounts are aggregated!
+    activeAccountId: 'all' // Start in Unified mode so all accounts are aggregated!
   };
 
   const dataDir = path.dirname(storePath);
@@ -148,7 +156,7 @@ async function run() {
   const tmpPath = `${storePath}.${process.pid}.${Date.now()}.tmp`;
   fs.writeFileSync(tmpPath, JSON.stringify(store, null, 2), 'utf-8');
   fs.renameSync(tmpPath, storePath);
-  console.log(`\nSuccessfully saved all ${accounts.length} accounts to ${storePath}!`);
+  console.log(`\nSaved to ${storePath}: ${fresh.length} new account(s) imported, ${skipped} already present, ${existing.length} existing kept (${store.accounts.length} total).`);
 }
 
 run();
