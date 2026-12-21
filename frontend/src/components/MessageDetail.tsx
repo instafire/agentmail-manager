@@ -21,7 +21,8 @@ import {
   CheckCircle2,
   Sun,
   Moon,
-  Loader2
+  Loader2,
+  ArrowLeft
 } from 'lucide-react';
 import DOMPurify from 'dompurify';
 import { Message, Thread, Attachment } from '../types';
@@ -35,6 +36,8 @@ interface MessageDetailProps {
   onClose?: () => void;
   inboxEmail?: string;
   isLoading?: boolean;
+  mobileHidden?: boolean;
+  onBack?: () => void;
 }
 
 export const MessageDetail: React.FC<MessageDetailProps> = ({
@@ -44,7 +47,9 @@ export const MessageDetail: React.FC<MessageDetailProps> = ({
   onDelete,
   onClose: _onClose,
   inboxEmail,
-  isLoading
+  isLoading,
+  mobileHidden,
+  onBack
 }) => {
   const [viewMode, setViewMode] = useState<'html' | 'extracted' | 'text' | 'headers'>('html');
   const [replyText, setReplyText] = useState('');
@@ -239,7 +244,11 @@ export const MessageDetail: React.FC<MessageDetailProps> = ({
 
   if (!message) {
     return (
-      <div className="flex-1 bg-[#090a0f] flex flex-col items-center justify-center text-slate-400 p-8 select-none">
+      <div
+        className={`flex-1 bg-[#090a0f] flex-col items-center justify-center text-slate-400 p-8 select-none ${
+          mobileHidden ? 'hidden lg:flex' : 'flex'
+        }`}
+      >
         <div className="w-16 h-16 rounded-2xl bg-white/[0.02] border border-white/5 flex items-center justify-center text-slate-400 mb-3 shadow-inner">
           <FileText className="w-8 h-8 stroke-[1.5]" />
         </div>
@@ -252,10 +261,23 @@ export const MessageDetail: React.FC<MessageDetailProps> = ({
   }
 
   return (
-    <div className="flex-1 bg-[#090a0f] flex flex-col h-[calc(100vh-3.5rem)] overflow-hidden">
+    <div
+      className={`flex-1 bg-[#090a0f] flex-col h-[calc(100vh-3.5rem)] overflow-hidden ${
+        mobileHidden ? 'hidden lg:flex' : 'flex'
+      }`}
+    >
       {/* Top Action Toolbar */}
       <div className="h-12 border-b border-white/5 px-4 flex items-center justify-between gap-3 bg-[#0d0f17]/60 backdrop-blur-sm shrink-0">
         <div className="flex items-center gap-1.5">
+          {onBack && (
+            <button
+              onClick={onBack}
+              className="lg:hidden flex items-center gap-1 px-2 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 hover:text-white text-xs font-medium transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Back</span>
+            </button>
+          )}
           <button
             onClick={() => {
               const textarea = document.getElementById('quick-reply-box');
@@ -558,25 +580,29 @@ export const MessageDetail: React.FC<MessageDetailProps> = ({
 
         {/* Email Content Body Display */}
         <div className="min-h-[200px] relative">
-          <div className="absolute right-3 top-3 z-10">
-            <button
-              onClick={() => copyToClipboard(textContent, 'body')}
-              className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black/60 hover:bg-black/90 text-slate-300 hover:text-white text-[11px] font-mono border border-white/10 backdrop-blur-md transition-colors shadow"
-              title="Copy message body"
-            >
-              {copiedField === 'body' ? (
-                <>
-                  <Check className="w-3 h-3 text-emerald-400" />
-                  <span className="text-emerald-400">Copied!</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3 h-3" />
-                  <span>Copy Text</span>
-                </>
-              )}
-            </button>
-          </div>
+          {/* In HTML mode the copy button lives in the canvas toolbar row
+              below; floating it here would overlap the canvas toggle. */}
+          {viewMode !== 'html' && (
+            <div className="absolute right-3 top-3 z-10">
+              <button
+                onClick={() => copyToClipboard(textContent, 'body')}
+                className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black/60 hover:bg-black/90 text-slate-300 hover:text-white text-[11px] font-mono border border-white/10 backdrop-blur-md transition-colors shadow"
+                title="Copy message body"
+              >
+                {copiedField === 'body' ? (
+                  <>
+                    <Check className="w-3 h-3 text-emerald-400" />
+                    <span className="text-emerald-400">Copied!</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3 h-3" />
+                    <span>Copy Text</span>
+                  </>
+                )}
+              </button>
+            </div>
+          )}
 
           {/* Loading Indicator */}
           {isLoading && !cleanHtml && !textContent && (
@@ -596,6 +622,25 @@ export const MessageDetail: React.FC<MessageDetailProps> = ({
                       <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                       Rich HTML Email Rendering
                     </span>
+                    <span className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => copyToClipboard(textContent, 'body')}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 text-[10px] font-mono border border-white/5 transition-colors"
+                        title="Copy message body"
+                      >
+                        {copiedField === 'body' ? (
+                          <>
+                            <Check className="w-3 h-3 text-emerald-400" />
+                            <span className="text-emerald-400">Copied!</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3 h-3" />
+                            <span>Copy Text</span>
+                          </>
+                        )}
+                      </button>
                     <button
                       type="button"
                       onClick={() => setHtmlCanvasBg((prev) => (prev === 'white' ? 'dark' : 'white'))}
@@ -614,6 +659,7 @@ export const MessageDetail: React.FC<MessageDetailProps> = ({
                         </>
                       )}
                     </button>
+                    </span>
                   </div>
                   <div className="rounded-2xl overflow-hidden border border-white/10 shadow-2xl bg-white">
                     <iframe
