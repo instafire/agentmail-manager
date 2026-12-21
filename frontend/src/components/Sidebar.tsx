@@ -19,7 +19,8 @@ import {
   Copy,
   Check,
   Search,
-  Flame
+  Flame,
+  X
 } from 'lucide-react';
 import { Account, Inbox as InboxType } from '../types';
 
@@ -43,6 +44,8 @@ interface SidebarProps {
   onToggleDemoMode: () => void;
   unreadCount: number;
   onEmptyTrash?: () => void;
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -64,7 +67,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isDemoMode,
   onToggleDemoMode,
   unreadCount,
-  onEmptyTrash
+  onEmptyTrash,
+  mobileOpen,
+  onCloseMobile
 }) => {
   const [inboxSearch, setInboxSearch] = useState('');
   const [copiedInboxId, setCopiedInboxId] = useState<string | null>(null);
@@ -111,7 +116,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   );
 
   return (
-    <aside className="w-64 bg-[#0d0f17] border-r border-white/5 flex flex-col h-screen select-none">
+    <aside
+      className={`w-64 bg-[#0d0f17] border-r border-white/5 flex flex-col h-screen select-none fixed inset-y-0 left-0 z-40 transform transition-transform duration-200 lg:static lg:translate-x-0 ${
+        mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
+      }`}
+    >
       {/* Brand Header */}
       <div className="p-4 border-b border-white/5 flex items-center justify-between">
         <div className="flex items-center space-x-2.5">
@@ -122,9 +131,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <h1 className="font-semibold text-sm tracking-tight text-white flex items-center gap-1.5">
               AgentMail <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono">HUB</span>
             </h1>
-            <p className="text-[11px] text-slate-400">Autonomous Email Fleet</p>
+            <p className="text-[11px] text-slate-400 whitespace-nowrap">Autonomous Email Fleet</p>
           </div>
         </div>
+
+        {/* Close drawer (small screens only) */}
+        <button
+          onClick={onCloseMobile}
+          className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.05] transition-colors"
+          title="Close menu"
+        >
+          <X className="w-4 h-4" />
+        </button>
 
         {/* Live WS Status Indicator */}
         <div className="flex items-center gap-1.5" title={isWsConnected ? "Live WebSocket Connected" : "Connecting..."}>
@@ -134,7 +152,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             )}
             <span className={`relative inline-flex rounded-full h-2 w-2 ${isWsConnected ? 'bg-emerald-500' : 'bg-amber-500'}`}></span>
           </span>
-          <span className="text-[10px] font-mono text-slate-400">{isWsConnected ? 'LIVE' : 'SYNC'}</span>
+          <span className="hidden sm:inline text-[10px] font-mono text-slate-400">{isWsConnected ? 'LIVE' : 'SYNC'}</span>
         </div>
       </div>
 

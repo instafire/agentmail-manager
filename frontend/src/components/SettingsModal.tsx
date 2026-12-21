@@ -17,6 +17,32 @@ interface SettingsModalProps {
   onUpdateSettings: (updates: Partial<AppSettings>) => Promise<void>;
 }
 
+// Switch styled to match the rest of the app (the sidebar's toggles),
+// replacing the raw browser checkboxes this modal used before.
+const Toggle: React.FC<{
+  checked: boolean;
+  onChange: (value: boolean) => void;
+  label: string;
+  amber?: boolean;
+}> = ({ checked, onChange, label, amber }) => (
+  <button
+    type="button"
+    role="switch"
+    aria-checked={checked}
+    aria-label={label}
+    onClick={() => onChange(!checked)}
+    className={`relative w-9 h-5 rounded-full transition-colors shrink-0 ${
+      checked ? (amber ? 'bg-amber-500' : 'bg-emerald-500') : 'bg-white/10 hover:bg-white/20'
+    }`}
+  >
+    <span
+      className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${
+        checked ? 'translate-x-4' : 'translate-x-0'
+      }`}
+    />
+  </button>
+);
+
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   isOpen,
   onClose,
@@ -53,11 +79,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 Display banners when an inbound email arrives for any agent
               </p>
             </div>
-            <input
-              type="checkbox"
+            <Toggle
+              label="In-App Toast Notifications"
               checked={settings.notificationsEnabled}
-              onChange={(e) => onUpdateSettings({ notificationsEnabled: e.target.checked })}
-              className="w-4 h-4 rounded border-white/20 bg-white/5 text-emerald-500 focus:ring-0 cursor-pointer"
+              onChange={(v) => onUpdateSettings({ notificationsEnabled: v })}
             />
           </div>
 
@@ -72,11 +97,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 Play a subtle chime on incoming message events
               </p>
             </div>
-            <input
-              type="checkbox"
+            <Toggle
+              label="Audio Alert Chime"
               checked={settings.soundEnabled}
-              onChange={(e) => onUpdateSettings({ soundEnabled: e.target.checked })}
-              className="w-4 h-4 rounded border-white/20 bg-white/5 text-emerald-500 focus:ring-0 cursor-pointer"
+              onChange={(v) => onUpdateSettings({ soundEnabled: v })}
             />
           </div>
 
@@ -91,11 +115,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 Inject 1x1 tracking pixel by default when composing emails
               </p>
             </div>
-            <input
-              type="checkbox"
+            <Toggle
+              label="Default Open Tracking"
               checked={settings.autoOpenTracking}
-              onChange={(e) => onUpdateSettings({ autoOpenTracking: e.target.checked })}
-              className="w-4 h-4 rounded border-white/20 bg-white/5 text-emerald-500 focus:ring-0 cursor-pointer"
+              onChange={(v) => onUpdateSettings({ autoOpenTracking: v })}
             />
           </div>
 
@@ -132,11 +155,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 Preload 3 realistic agent mailboxes for testing
               </p>
             </div>
-            <input
-              type="checkbox"
+            <Toggle
+              label="Sandbox / Demo Mode"
+              amber
               checked={settings.demoMode}
-              onChange={(e) => onUpdateSettings({ demoMode: e.target.checked })}
-              className="w-4 h-4 rounded border-white/20 bg-white/5 text-amber-500 focus:ring-0 cursor-pointer"
+              onChange={(v) => onUpdateSettings({ demoMode: v })}
             />
           </div>
         </div>
